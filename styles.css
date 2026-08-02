@@ -175,7 +175,7 @@ body {
 
 .controls {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) repeat(3, 170px) auto;
+  grid-template-columns: minmax(220px, 1fr) repeat(4, 158px) auto;
   gap: 10px;
   align-items: center;
   padding: 14px;
@@ -289,6 +289,14 @@ select:focus {
   background: var(--green);
 }
 
+.dot-gz-history {
+  background: var(--amber);
+}
+
+.dot-gz-physics {
+  background: var(--green);
+}
+
 .school-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
@@ -378,9 +386,9 @@ select:focus {
 
 .compare-row {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  grid-template-columns: repeat(3, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   margin-top: auto;
   padding: 11px 12px;
   background: var(--paper);
@@ -390,27 +398,30 @@ select:focus {
 
 .compare-col {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   color: var(--muted);
 }
 
 .compare-col strong {
   color: var(--ink);
-  font-size: 16px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 
-.compare-col small {
-  color: #98a2b3;
-  font-size: 11px;
+.card-diffs {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
-.delta {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.card-diffs b {
   color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .open-btn {
@@ -539,7 +550,7 @@ select:focus {
 
 .score-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
 }
 
@@ -553,7 +564,11 @@ select:focus {
   background: var(--blue);
 }
 
-.score-gz {
+.score-gz-history {
+  background: var(--amber);
+}
+
+.score-gz-physics {
   background: var(--green);
 }
 
@@ -573,6 +588,105 @@ select:focus {
   font-size: 34px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.diff-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 16px 0 12px;
+}
+
+.diff-card {
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.diff-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.diff-card-head h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+
+.diff-card-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.diff-card-note {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.diff-rows {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.diff-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--paper);
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.diff-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.diff-value {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.diff-value small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.diff-value .diff-positive,
+.diff-row .diff-positive {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.diff-value .diff-negative,
+.diff-row .diff-negative {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.diff-muted {
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .score-block small {
@@ -606,7 +720,7 @@ select:focus {
 
 table {
   width: 100%;
-  min-width: 680px;
+  min-width: 1080px;
   border-collapse: collapse;
   font-size: 14px;
 }
@@ -669,7 +783,7 @@ tbody tr:hover td {
 
 @media (max-width: 1024px) {
   .controls {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 
   .search-box {
@@ -759,5 +873,13 @@ tbody tr:hover td {
 
   .score-pair {
     grid-template-columns: 1fr;
+  }
+
+  .diff-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .diff-card-head {
+    flex-direction: column;
   }
 }

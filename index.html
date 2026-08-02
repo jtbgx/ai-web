@@ -15,14 +15,14 @@
         <p class="brand-kicker">2026 本科录取参考</p>
         <h1>江浙沪本科院校录取对比</h1>
       </div>
-      <div class="demo-pill">基础演示版</div>
+      <div class="demo-pill">真实数据版</div>
     </div>
   </header>
 
   <main class="shell">
     <section class="notice" role="note">
       <span class="notice-icon" aria-hidden="true">i</span>
-      <p><strong>数据说明</strong>当前专业成绩为结构化演示数据，非真实 2026 录取结果；院校名单基于公开信息整理，供基础版预览与核对。接入真实数据后页面会自动替换。</p>
+      <p><strong>数据说明</strong>由 2026 年浙江全量、贵州首选历史/首选物理投档表生成；仅保留江浙沪院校中浙江与贵州考生可报考的重叠专业。</p>
     </section>
 
     <section class="stats" aria-label="统计概览">
@@ -57,6 +57,9 @@
         <option value="江苏">江苏</option>
         <option value="浙江">浙江</option>
       </select>
+      <select id="citySelect" aria-label="按城市筛选">
+        <option value="all">全部城市</option>
+      </select>
       <select id="typeSelect" aria-label="按院校类型筛选">
         <option value="all">全部类型</option>
         <option value="双一流">双一流</option>
@@ -67,9 +70,12 @@
       </select>
       <select id="sortSelect" aria-label="排序方式">
         <option value="default">默认排序</option>
+        <option value="city">按城市分类</option>
+        <option value="diffHistory">按历史分差从高到低</option>
+        <option value="diffPhysics">按物理分差从高到低</option>
         <option value="zj">浙江分数从高到低</option>
-        <option value="gz">贵州分数从高到低</option>
-        <option value="diff">分数差从高到低</option>
+        <option value="gzHistory">贵州历史分数从高到低</option>
+        <option value="gzPhysics">贵州物理分数从高到低</option>
       </select>
       <button id="resetBtn" class="ghost-btn" type="button">重置</button>
     </section>
@@ -79,7 +85,11 @@
         <h2>院校卡片</h2>
         <p id="resultCount">加载中...</p>
       </div>
-      <p class="legend"><span class="legend-dot dot-zj"></span>浙江考生 <span class="legend-dot dot-gz"></span>贵州考生</p>
+      <p class="legend">
+        <span class="legend-dot dot-zj"></span>浙江考生
+        <span class="legend-dot dot-gz-history"></span>贵州历史
+        <span class="legend-dot dot-gz-physics"></span>贵州物理
+      </p>
     </section>
 
     <section id="schoolGrid" class="school-grid" aria-live="polite"></section>
@@ -87,8 +97,8 @@
 
   <footer class="footer">
     <div class="shell">
-      <p>基础演示版 · 数据仅供页面结构与交互预览</p>
-      <p>浙江与贵州试卷、划线及招生计划不同，分数差不能直接说明录取难度</p>
+      <p>真实数据版 · 江浙沪院校</p>
+      <p>浙江与贵州试卷、划线及招生计划不同，分差仅作参考</p>
     </div>
   </footer>
 
@@ -115,16 +125,42 @@
             <strong id="detailZj">0</strong>
             <small id="detailZjRank"></small>
           </div>
-          <div class="score-block score-gz">
-            <span>贵州考生 · 最低分</span>
-            <strong id="detailGz">0</strong>
-            <small id="detailGzRank"></small>
+          <div class="score-block score-gz-history">
+            <span>贵州首选历史 · 最低分</span>
+            <strong id="detailGzHistory">0</strong>
+            <small id="detailGzHistoryRank"></small>
           </div>
+          <div class="score-block score-gz-physics">
+            <span>贵州首选物理 · 最低分</span>
+            <strong id="detailGzPhysics">0</strong>
+            <small id="detailGzPhysicsRank"></small>
+          </div>
+        </div>
+
+        <div class="diff-cards">
+          <section class="diff-card" aria-label="贵州首选历史专业分差">
+            <div class="diff-card-head">
+              <div>
+                <h3>贵州首选历史 · 专业分差</h3>
+                <p>浙江最低分减贵州首选历史最低分</p>
+              </div>
+            </div>
+            <div id="diffHistoryRows" class="diff-rows"></div>
+          </section>
+          <section class="diff-card" aria-label="贵州首选物理专业分差">
+            <div class="diff-card-head">
+              <div>
+                <h3>贵州首选物理 · 专业分差</h3>
+                <p>浙江最低分减贵州首选物理最低分</p>
+              </div>
+            </div>
+            <div id="diffPhysicsRows" class="diff-rows"></div>
+          </section>
         </div>
 
         <div class="table-note">
           <span class="table-note-icon" aria-hidden="true">!</span>
-          专业分数为演示样例：浙江与贵州试卷、划线不同，分差仅作页面展示。
+          仅展示浙江与贵州考生均能报考的重叠专业；某科类无招生时显示“—”。
         </div>
 
         <div class="table-wrap">
@@ -134,9 +170,12 @@
                 <th>专业</th>
                 <th>浙江最低分</th>
                 <th>浙江位次</th>
-                <th>贵州最低分</th>
-                <th>贵州位次</th>
-                <th>分数差</th>
+                <th>贵州历史最低分</th>
+                <th>贵州历史位次</th>
+                <th>贵州物理最低分</th>
+                <th>贵州物理位次</th>
+                <th>历史分差</th>
+                <th>物理分差</th>
               </tr>
             </thead>
             <tbody id="detailRows"></tbody>

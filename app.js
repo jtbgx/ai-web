@@ -1,71 +1,34 @@
 const grid = document.getElementById('schoolGrid');
 const searchInput = document.getElementById('searchInput');
 const regionSelect = document.getElementById('regionSelect');
+const citySelect = document.getElementById('citySelect');
 const typeSelect = document.getElementById('typeSelect');
 const sortSelect = document.getElementById('sortSelect');
 const resetBtn = document.getElementById('resetBtn');
 const resultCount = document.getElementById('resultCount');
 const drawer = document.getElementById('drawer');
 
-function hashString(str) {
-  let h = 0;
-  for (let i = 0; i < str.length; i += 1) {
-    h = (h * 31 + str.charCodeAt(i)) % 997;
-  }
-  return h;
+function formatScore(value) {
+  if (value === null || value === undefined) return '—';
+  return String(value);
 }
 
-function approxZjRank(score) {
-  return Math.round(26000 * Math.exp(-(score - 600) / 55));
+function formatRank(value) {
+  if (value === null || value === undefined) return '—';
+  return Number(value).toLocaleString('zh-CN');
 }
 
-function approxGzRank(score) {
-  return Math.round(18000 * Math.exp(-(score - 560) / 52));
+function schoolDiff(school, key) {
+  const gz = key === 'diffHistory' ? school.gzHistory : school.gzPhysics;
+  if (gz === null || gz === undefined) return null;
+  return school.zj - gz;
 }
 
-function pickMajorTemplate(school) {
-  const n = school.name;
-  if (/医科|中医药|医学院/.test(n)) {
-    return ['临床医学', '口腔医学', '医学影像学', '护理学', '药学', '预防医学', '康复治疗学'];
-  }
-  if (/师范/.test(n)) {
-    return ['汉语言文学', '数学与应用数学', '英语', '小学教育', '学前教育', '历史学', '思想政治教育'];
-  }
-  if (/财经|商学院|金融/.test(n)) {
-    return ['金融学', '会计学', '财务管理', '国际经济与贸易', '经济学', '法学', '大数据管理与应用'];
-  }
-  if (/外语|传媒|音乐|美术|戏剧|体育|艺术/.test(n)) {
-    return ['英语', '日语', '新闻学', '数字媒体艺术', '视觉传达设计', '播音与主持艺术', '舞蹈学'];
-  }
-  if (/农林|海洋|海事/.test(n)) {
-    return ['农学', '动物医学', '园艺', '风景园林', '水产养殖学', '食品科学与工程', '海洋科学'];
-  }
-  if (/职业/.test(n)) {
-    return ['计算机应用工程', '机械设计制造及自动化', '电气工程及自动化', '大数据与会计', '护理', '现代物流管理', '数字媒体技术'];
-  }
-  if (/理工|工业|电力|工程|科技|计量|信息|电子/.test(n)) {
-    return ['计算机科学与技术', '软件工程', '电子信息工程', '自动化', '人工智能', '数据科学与大数据技术', '机械工程'];
-  }
-  return ['计算机科学与技术', '软件工程', '电子信息工程', '自动化', '数学与应用数学', '法学', '经济学', '汉语言文学'];
-}
-
-function getSchoolMajors(school) {
-  if (Array.isArray(school.majors) && school.majors.length > 0) {
-    return school.majors;
-  }
-  const template = pickMajorTemplate(school);
-  const offsets = [5, 4, 2, 0, -3, -6, -9];
-  return template.slice(0, 7).map((name, i) => {
-    const zjScore = school.zj + offsets[i] + (hashString(school.name + i) % 3);
-    const gzScore = school.gz + offsets[i] - 1 + (hashString(school.name + 'gz' + i) % 3);
-    return {
-      name,
-      zjScore,
-      zjRank: approxZjRank(zjScore),
-      gzScore,
-      gzRank: approxGzRank(gzScore)
-    };
-  });
+function populateCities() {
+  const cities = [...new Set(SCHOOLS.map((school) => school.city))];
+  cities.sort((a, b) => a.localeCompare(b, 'zh-CN'));
+  citySelect.innerHTML = '<option value="all">全部城市</option>' +
+    cities.map((city) => `<option value="${city}">${city}</option>`).join('');
 }
 
 function renderStats() {
@@ -77,26 +40,41 @@ function renderStats() {
 function getFilteredSchools() {
   const keyword = searchInput.value.trim().toLowerCase();
   const region = regionSelect.value;
+  const city = citySelect.value;
   const type = typeSelect.value;
   const sort = sortSelect.value;
 
-  let list = SCHOOLS.filter((s) => {
-    const matchRegion = region === 'all' || s.region === region;
-    const matchType = type === 'all' || s.type === type;
+  let list = SCHOOLS.filter((school) => {
+    const matchRegion = region === 'all' || school.region === region;
+    const matchCity = city === 'all' || school.city === city;
+    const matchType = type === 'all' || school.type === type;
     const matchKeyword =
       !keyword ||
-      s.name.toLowerCase().includes(keyword) ||
-      s.city.toLowerCase().includes(keyword) ||
-      s.tags.toLowerCase().includes(keyword);
-    return matchRegion && matchType && matchKeyword;
+      school.name.toLowerCase().includes(keyword) ||
+      school.city.toLowerCase().includes(keyword) ||
+      school.tags.toLowerCase().includes(keyword);
+    return matchRegion && matchCity && matchType && matchKeyword;
   });
 
-  if (sort === 'zj') {
+  if (sort === 'city') {
+    list = [...list].sort(
+      (a, b) => a.city.localeCompare(b.city, 'zh-CN') || a.name.localeCompare(b.name, 'zh-CN')
+    );
+  } else if (sort === 'diffHistory' || sort === 'diffPhysics') {
+    list = [...list].sort((a, b) => {
+      const da = schoolDiff(a, sort);
+      const db = schoolDiff(b, sort);
+      if (da === null && db === null) return 0;
+      if (da === null) return 1;
+      if (db === null) return -1;
+      return db - da;
+    });
+  } else if (sort === 'zj') {
     list = [...list].sort((a, b) => b.zj - a.zj);
-  } else if (sort === 'gz') {
-    list = [...list].sort((a, b) => b.gz - a.gz);
-  } else if (sort === 'diff') {
-    list = [...list].sort((a, b) => (b.zj - b.gz) - (a.zj - a.gz));
+  } else if (sort === 'gzHistory') {
+    list = [...list].sort((a, b) => (b.gzHistory ?? -1) - (a.gzHistory ?? -1));
+  } else if (sort === 'gzPhysics') {
+    list = [...list].sort((a, b) => (b.gzPhysics ?? -1) - (a.gzPhysics ?? -1));
   }
 
   return list;
@@ -109,8 +87,10 @@ function renderCards(list) {
   }
 
   grid.innerHTML = list.map((school) => {
-    const diff = school.zj - school.gz;
-    const diffLabel = diff > 0 ? `+${diff}` : `${diff}`;
+    const historyDiff = schoolDiff(school, 'diffHistory');
+    const physicsDiff = schoolDiff(school, 'diffPhysics');
+    const historyLabel = historyDiff === null ? '—' : `${historyDiff > 0 ? '+' : ''}${historyDiff}`;
+    const physicsLabel = physicsDiff === null ? '—' : `${physicsDiff > 0 ? '+' : ''}${physicsDiff}`;
     return `
       <article class="school-card" data-name="${school.name}" data-region="${school.region}">
         <div class="card-top">
@@ -120,9 +100,13 @@ function renderCards(list) {
         <h3>${school.name}</h3>
         <p class="school-city">${school.city}</p>
         <div class="compare-row">
-          <span class="compare-col"><i class="legend-dot dot-zj"></i>浙江<strong>${school.zj}</strong><small>演示</small></span>
-          <span class="compare-col"><i class="legend-dot dot-gz"></i>贵州<strong>${school.gz}</strong><small>演示</small></span>
-          <span class="delta">${diffLabel}</span>
+          <span class="compare-col"><i class="legend-dot dot-zj"></i>浙江<strong>${formatScore(school.zj)}</strong></span>
+          <span class="compare-col"><i class="legend-dot dot-gz-history"></i>历史<strong>${formatScore(school.gzHistory)}</strong></span>
+          <span class="compare-col"><i class="legend-dot dot-gz-physics"></i>物理<strong>${formatScore(school.gzPhysics)}</strong></span>
+        </div>
+        <div class="card-diffs">
+          <span>历史分差 <b>${historyLabel}</b></span>
+          <span>物理分差 <b>${physicsLabel}</b></span>
         </div>
         <button class="open-btn" type="button">查看专业对比</button>
       </article>
@@ -139,6 +123,7 @@ function applyFilters() {
 function resetFilters() {
   searchInput.value = '';
   regionSelect.value = 'all';
+  citySelect.value = 'all';
   typeSelect.value = 'all';
   sortSelect.value = 'default';
   applyFilters();
@@ -148,33 +133,71 @@ function findSchool(name) {
   return SCHOOLS.find((s) => s.name === name);
 }
 
+function diffCell(value) {
+  if (value === null || value === undefined) return '<td class="diff-muted">—</td>';
+  const className = value >= 0 ? 'diff-positive' : 'diff-negative';
+  const label = value > 0 ? `+${value}` : `${value}`;
+  return `<td class="${className}">${label}</td>`;
+}
+
 function openDrawer(school) {
-  const majors = getSchoolMajors(school);
-  const diff = school.zj - school.gz;
+  const majors = school.majors || [];
+  const historyDiff = schoolDiff(school, 'diffHistory');
+  const physicsDiff = schoolDiff(school, 'diffPhysics');
 
   document.getElementById('detailRegion').textContent = `${school.region} · ${school.type}`;
   document.getElementById('detailName').textContent = school.name;
   document.getElementById('detailMeta').textContent = `${school.city}${school.tags ? ` · ${school.tags}` : ''}`;
-  document.getElementById('detailZj').textContent = school.zj;
-  document.getElementById('detailZjRank').textContent = `参考位次 ${approxZjRank(school.zj).toLocaleString('zh-CN')}`;
-  document.getElementById('detailGz').textContent = school.gz;
-  document.getElementById('detailGzRank').textContent = `参考位次 ${approxGzRank(school.gz).toLocaleString('zh-CN')}`;
+  document.getElementById('detailZj').textContent = formatScore(school.zj);
+  document.getElementById('detailZjRank').textContent = `参考位次 ${formatRank(school.zjRank)}`;
+  document.getElementById('detailGzHistory').textContent = formatScore(school.gzHistory);
+  document.getElementById('detailGzHistoryRank').textContent = `参考位次 ${formatRank(school.gzHistoryRank)}`;
+  document.getElementById('detailGzPhysics').textContent = formatScore(school.gzPhysics);
+  document.getElementById('detailGzPhysicsRank').textContent = `参考位次 ${formatRank(school.gzPhysicsRank)}`;
 
-  document.getElementById('detailRows').innerHTML = majors.map((m) => {
-    const mDiff = m.zjScore - m.gzScore;
-    const mDiffClass = mDiff >= 0 ? 'diff-positive' : 'diff-negative';
-    const mDiffLabel = mDiff > 0 ? `+${mDiff}` : `${mDiff}`;
+  const historyDiffRows = majors.map((major) => {
+    const hDiff = major.gzHistoryScore === null || major.gzHistoryScore === undefined
+      ? null
+      : major.zjScore - major.gzHistoryScore;
+    const hClass = hDiff === null ? 'diff-muted' : hDiff >= 0 ? 'diff-positive' : 'diff-negative';
+    const hLabel = hDiff === null ? '—' : `${hDiff > 0 ? '+' : ''}${hDiff}`;
     return `
-      <tr>
-        <td class="major-name">${m.name}</td>
-        <td>${m.zjScore}</td>
-        <td>${m.zjRank.toLocaleString('zh-CN')}</td>
-        <td>${m.gzScore}</td>
-        <td>${m.gzRank.toLocaleString('zh-CN')}</td>
-        <td class="${mDiffClass}">${mDiffLabel}</td>
-      </tr>
+      <div class="diff-row">
+        <span title="${major.name}">${major.name}</span>
+        <div class="diff-value"><b class="${hClass}">${hLabel}</b></div>
+      </div>
     `;
   }).join('');
+
+  const physicsDiffRows = majors.map((major) => {
+    const pDiff = major.gzPhysicsScore === null || major.gzPhysicsScore === undefined
+      ? null
+      : major.zjScore - major.gzPhysicsScore;
+    const pClass = pDiff === null ? 'diff-muted' : pDiff >= 0 ? 'diff-positive' : 'diff-negative';
+    const pLabel = pDiff === null ? '—' : `${pDiff > 0 ? '+' : ''}${pDiff}`;
+    return `
+      <div class="diff-row">
+        <span title="${major.name}">${major.name}</span>
+        <div class="diff-value"><b class="${pClass}">${pLabel}</b></div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('diffHistoryRows').innerHTML = historyDiffRows;
+  document.getElementById('diffPhysicsRows').innerHTML = physicsDiffRows;
+
+  document.getElementById('detailRows').innerHTML = majors.map((major) => `
+    <tr>
+      <td class="major-name">${major.name}</td>
+      <td>${formatScore(major.zjScore)}</td>
+      <td>${formatRank(major.zjRank)}</td>
+      <td>${formatScore(major.gzHistoryScore)}</td>
+      <td>${formatRank(major.gzHistoryRank)}</td>
+      <td>${formatScore(major.gzPhysicsScore)}</td>
+      <td>${formatRank(major.gzPhysicsRank)}</td>
+      ${diffCell(major.gzHistoryScore === null || major.gzHistoryScore === undefined ? null : major.zjScore - major.gzHistoryScore)}
+      ${diffCell(major.gzPhysicsScore === null || major.gzPhysicsScore === undefined ? null : major.zjScore - major.gzPhysicsScore)}
+    </tr>
+  `).join('');
 
   drawer.classList.add('open');
   drawer.setAttribute('aria-hidden', 'false');
@@ -189,6 +212,7 @@ function closeDrawer() {
 
 searchInput.addEventListener('input', applyFilters);
 regionSelect.addEventListener('change', applyFilters);
+citySelect.addEventListener('change', applyFilters);
 typeSelect.addEventListener('change', applyFilters);
 sortSelect.addEventListener('change', applyFilters);
 resetBtn.addEventListener('click', resetFilters);
@@ -206,5 +230,6 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeDrawer();
 });
 
+populateCities();
 renderStats();
 applyFilters();
