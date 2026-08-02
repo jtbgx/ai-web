@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>江浙沪本科院校 2026 录取对比</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand-mark" aria-hidden="true">本</div>
+      <div class="brand-copy">
+        <p class="brand-kicker">2026 本科录取参考</p>
+        <h1>江浙沪本科院校录取对比</h1>
+      </div>
+      <div class="demo-pill">基础演示版</div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="notice" role="note">
+      <span class="notice-icon" aria-hidden="true">i</span>
+      <p><strong>数据说明</strong>当前专业成绩为结构化演示数据，非真实 2026 录取结果；院校名单基于公开信息整理，供基础版预览与核对。接入真实数据后页面会自动替换。</p>
+    </section>
+
+    <section class="stats" aria-label="统计概览">
+      <div class="stat stat-blue">
+        <span>院校总数</span>
+        <strong id="statTotal">0</strong>
+        <small>所本科院校</small>
+      </div>
+      <div class="stat stat-green">
+        <span>双一流</span>
+        <strong id="statDouble">0</strong>
+        <small>所</small>
+      </div>
+      <div class="stat stat-amber">
+        <span>覆盖城市</span>
+        <strong id="statCity">0</strong>
+        <small>座城市</small>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="筛选与排序">
+      <label class="search-box">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="搜索院校名称或城市" autocomplete="off">
+      </label>
+      <select id="regionSelect" aria-label="按省份筛选">
+        <option value="all">全部地区</option>
+        <option value="上海">上海</option>
+        <option value="江苏">江苏</option>
+        <option value="浙江">浙江</option>
+      </select>
+      <select id="typeSelect" aria-label="按院校类型筛选">
+        <option value="all">全部类型</option>
+        <option value="双一流">双一流</option>
+        <option value="普通本科">普通本科</option>
+        <option value="职业本科">职业本科</option>
+        <option value="民办">民办</option>
+        <option value="中外合作">中外合作</option>
+      </select>
+      <select id="sortSelect" aria-label="排序方式">
+        <option value="default">默认排序</option>
+        <option value="zj">浙江分数从高到低</option>
+        <option value="gz">贵州分数从高到低</option>
+        <option value="diff">分数差从高到低</option>
+      </select>
+      <button id="resetBtn" class="ghost-btn" type="button">重置</button>
+    </section>
+
+    <section class="list-head">
+      <div>
+        <h2>院校卡片</h2>
+        <p id="resultCount">加载中...</p>
+      </div>
+      <p class="legend"><span class="legend-dot dot-zj"></span>浙江考生 <span class="legend-dot dot-gz"></span>贵州考生</p>
+    </section>
+
+    <section id="schoolGrid" class="school-grid" aria-live="polite"></section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell">
+      <p>基础演示版 · 数据仅供页面结构与交互预览</p>
+      <p>浙江与贵州试卷、划线及招生计划不同，分数差不能直接说明录取难度</p>
+    </div>
+  </footer>
+
+  <div id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-mask" data-close></div>
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="detailName">
+      <div class="drawer-head">
+        <div>
+          <p id="detailRegion" class="detail-region"></p>
+          <h2 id="detailName"></h2>
+          <p id="detailMeta" class="detail-meta"></p>
+        </div>
+        <button id="drawerClose" class="icon-btn" type="button" aria-label="关闭详情">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="score-pair">
+          <div class="score-block score-zj">
+            <span>浙江考生 · 最低分</span>
+            <strong id="detailZj">0</strong>
+            <small id="detailZjRank"></small>
+          </div>
+          <div class="score-block score-gz">
+            <span>贵州考生 · 最低分</span>
+            <strong id="detailGz">0</strong>
+            <small id="detailGzRank"></small>
+          </div>
+        </div>
+
+        <div class="table-note">
+          <span class="table-note-icon" aria-hidden="true">!</span>
+          专业分数为演示样例：浙江与贵州试卷、划线不同，分差仅作页面展示。
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>专业</th>
+                <th>浙江最低分</th>
+                <th>浙江位次</th>
+                <th>贵州最低分</th>
+                <th>贵州位次</th>
+                <th>分数差</th>
+              </tr>
+            </thead>
+            <tbody id="detailRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
